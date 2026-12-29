@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="xlerobot">
+  <xacro:macro name="xlerobot_camera" params="">
+    <link name="head_camera_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0" />
+        <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+      </inertial>
+    </link>
+    <link name="head_camera_rgb_frame">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0" />
+        <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+      </inertial>
+    </link>
+    <link name="head_camera_depth_frame">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0" />
+        <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+      </inertial>
+    </link>
+    <link name="camera_link" />
+    <link name="camera_depth_frame" />
+    <link name="camera_depth_optical_frame" />
+    <link name="camera_infra1_frame" />
+    <link name="camera_infra1_optical_frame" />
+    <link name="camera_infra2_frame" />
+    <link name="camera_infra2_optical_frame" />
+    <link name="camera_color_frame" />
+    <link name="camera_color_optical_frame" />
+    <link name="camera_accel_frame" />
+    <link name="camera_accel_optical_frame" />
+    <link name="camera_gyro_frame" />
+    <link name="camera_gyro_optical_frame" />
+    <link name="camera_imu_optical_frame" />
+    <joint name="fixed_head_camera_link" type="fixed">
+      <parent link="head_tilt_link" />
+      <child link="head_camera_link" />
+      <origin xyz="0.025 0 0.03" rpy="0 0 0" />
+    </joint>
+    <joint name="fixed_head_camera_rgb_frame" type="fixed">
+      <parent link="head_camera_link" />
+      <child link="head_camera_rgb_frame" />
+      <origin xyz="0 0.015 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="fixed_head_camera_depth_frame" type="fixed">
+      <parent link="head_camera_link" />
+      <child link="head_camera_depth_frame" />
+      <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="camera_link_joint" type="fixed">
+      <parent link="head_camera_link" />
+      <child link="camera_link" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+    </joint>
+    <joint name="camera_depth_joint" type="fixed">
+      <parent link="camera_link" />
+      <child link="camera_depth_frame" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+    </joint>
+    <joint name="camera_depth_optical_joint" type="fixed">
+      <parent link="camera_depth_frame" />
+      <child link="camera_depth_optical_frame" />
+      <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="camera_infra1_joint" type="fixed">
+      <parent link="camera_link" />
+      <child link="camera_infra1_frame" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+    </joint>
+    <joint name="camera_infra1_optical_joint" type="fixed">
+      <parent link="camera_infra1_frame" />
+      <child link="camera_infra1_optical_frame" />
+      <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="camera_infra2_joint" type="fixed">
+      <parent link="camera_link" />
+      <child link="camera_infra2_frame" />
+      <origin xyz="0 -0.0500178709626198 0" rpy="0 0 0" />
+    </joint>
+    <joint name="camera_infra2_optical_joint" type="fixed">
+      <parent link="camera_infra2_frame" />
+      <child link="camera_infra2_optical_frame" />
+      <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="camera_color_joint" type="fixed">
+      <parent link="camera_link" />
+      <child link="camera_color_frame" />
+      <origin xyz="-0.000149591694935225 0.01504286378622055 0.000163928445545025" rpy="0.007016315371885846 0.004673974282108031 0.005420016121046256" />
+    </joint>
+    <joint name="camera_color_optical_joint" type="fixed">
+      <parent link="camera_color_frame" />
+      <child link="camera_color_optical_frame" />
+      <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="camera_accel_joint" type="fixed">
+      <parent link="camera_link" />
+      <child link="camera_accel_frame" />
+      <origin xyz="-0.01174 -0.00552 0.0051" rpy="0 0 0" />
+    </joint>
+    <joint name="camera_accel_optical_joint" type="fixed">
+      <parent link="camera_accel_frame" />
+      <child link="camera_accel_optical_frame" />
+      <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="camera_gyro_joint" type="fixed">
+      <parent link="camera_link" />
+      <child link="camera_gyro_frame" />
+      <origin xyz="-0.01174 -0.00552 0.0051" rpy="0 0 0" />
+    </joint>
+    <joint name="camera_gyro_optical_joint" type="fixed">
+      <parent link="camera_gyro_frame" />
+      <child link="camera_gyro_optical_frame" />
+      <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+    </joint>
+    <joint name="camera_imu_optical_joint" type="fixed">
+      <parent link="camera_gyro_optical_frame" />
+      <child link="camera_imu_optical_frame" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+    </joint>
+  </xacro:macro>
+</robot>

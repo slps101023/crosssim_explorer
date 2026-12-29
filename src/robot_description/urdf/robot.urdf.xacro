@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<robot name="xlerobot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="robot_simulator" value="$(env ROBOT_SIMULATOR)" lazy_eval="false"/>
+  <xacro:property name="robot_left_arm" value="$(env ROBOT_LEFT_ARM)" lazy_eval="false"/>
+  <xacro:property name="robot_right_arm" value="$(env ROBOT_RIGHT_ARM)" lazy_eval="false"/>
+  <xacro:property name="robot_camera" value="$(env ROBOT_CAMERA)" lazy_eval="false"/>
+
+  <xacro:if value="${robot_simulator not in ['gazebo', 'mujoco', 'isaac_sim']}">
+    <xacro:property name="invalid_simulator" value="${xacro.fatal('ROBOT_SIMULATOR must be gazebo, mujoco, or isaac_sim; got ' + robot_simulator)}" lazy_eval="false"/>
+  </xacro:if>
+  <xacro:if value="${robot_left_arm not in ['none', 'so101']}">
+    <xacro:property name="invalid_left_arm" value="${xacro.fatal('ROBOT_LEFT_ARM must be none or so101; got ' + robot_left_arm)}" lazy_eval="false"/>
+  </xacro:if>
+  <xacro:if value="${robot_right_arm not in ['none', 'so101']}">
+    <xacro:property name="invalid_right_arm" value="${xacro.fatal('ROBOT_RIGHT_ARM must be none or so101; got ' + robot_right_arm)}" lazy_eval="false"/>
+  </xacro:if>
+  <xacro:if value="${robot_camera not in ['none', 'd435i']}">
+    <xacro:property name="invalid_camera" value="${xacro.fatal('ROBOT_CAMERA must be none or d435i; got ' + robot_camera)}" lazy_eval="false"/>
+  </xacro:if>
+
+  <!-- xacro:eval-comments -->
+  <!-- ROBOT_SIMULATOR=${robot_simulator}; ROBOT_LEFT_ARM=${robot_left_arm}; ROBOT_RIGHT_ARM=${robot_right_arm}; ROBOT_CAMERA=${robot_camera} -->
+
+  <xacro:include filename="xlerobot/body.xacro"/>
+  <xacro:include filename="xlerobot/add-ons/left_arm.xacro"/>
+  <xacro:include filename="xlerobot/add-ons/right_arm.xacro"/>
+  <xacro:include filename="xlerobot/add-ons/camera.xacro"/>
+
+  <xacro:xlerobot_body/>
+  <xacro:if value="${robot_left_arm == 'so101'}">
+    <xacro:xlerobot_left_arm/>
+  </xacro:if>
+  <xacro:if value="${robot_right_arm == 'so101'}">
+    <xacro:xlerobot_right_arm/>
+  </xacro:if>
+  <xacro:if value="${robot_camera == 'd435i'}">
+    <xacro:xlerobot_camera/>
+  </xacro:if>
+</robot>
