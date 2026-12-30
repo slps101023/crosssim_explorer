@@ -60,13 +60,13 @@
         </geometry>
       </collision>
       <collision>
-        <origin xyz="0.15 -0.225 -0.35" rpy="0 0 0" />
+        <origin xyz="0.15 -0.225 -0.335" rpy="0 0 0" />
         <geometry>
           <sphere radius="0.02" />
         </geometry>
       </collision>
       <collision>
-        <origin xyz="0.15 0.225 -0.35" rpy="0 0 0" />
+        <origin xyz="0.15 0.225 -0.335" rpy="0 0 0" />
         <geometry>
           <sphere radius="0.02" />
         </geometry>
@@ -125,7 +125,7 @@
         </material>
       </visual>
       <collision>
-        <origin xyz="0 0 0" rpy="0 0 0" />
+        <origin xyz="0 0 0" rpy="1.5707963267948966 0 0" />
         <geometry>
           <cylinder radius="0.081" length="0.04" />
         </geometry>
@@ -145,7 +145,7 @@
         <material name="dark_rubber" />
       </visual>
       <collision>
-        <origin xyz="0 0 0" rpy="0 0 0" />
+        <origin xyz="0 0 0" rpy="1.5707963267948966 0 0" />
         <geometry>
           <cylinder radius="0.081" length="0.04" />
         </geometry>
@@ -258,14 +258,14 @@
       <origin xyz="0 0 0" rpy="0 0 0" />
     </joint>
     <joint name="right_wheel_drive_joint" type="continuous">
-      <origin xyz="-0.002847819 -0.265 -0.299" rpy="0 0 0" />
+      <origin xyz="-0.002847819 -0.265 -0.274" rpy="0 0 0" />
       <parent link="chassis" />
       <child link="right_wheel" />
-      <axis xyz="0 -1 0" />
+      <axis xyz="0 1 0" />
       <dynamics damping="0.05" friction="0.02" />
     </joint>
     <joint name="left_wheel_drive_joint" type="continuous">
-      <origin xyz="-0.002847819 0.265 -0.299" rpy="0 0 0" />
+      <origin xyz="-0.002847819 0.265 -0.274" rpy="0 0 0" />
       <parent link="chassis" />
       <child link="left_wheel" />
       <axis xyz="0 1 0" />

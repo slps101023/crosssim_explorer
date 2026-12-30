@@ -1,0 +1,30 @@
+/**:
+  ros__parameters:
+    mujoco_plugins:
+      head_camera_plugin:
+        type: mujoco_ros2_control_plugins/CameraPlugin
+        camera_publish_rate: 30.0
+        room_room_interior:
+          policy: disabled
+        head_d435i_infra1:
+          frame_name: camera_infra1_optical_frame
+          image_topic: /camera/_sim/infra1/rgb
+          info_topic: /camera/_sim/infra1/camera_info
+          depth_topic: /camera/_sim/depth_float
+        head_d435i_infra2:
+          frame_name: camera_infra2_optical_frame
+          image_topic: /camera/_sim/infra2/rgb
+          info_topic: /camera/_sim/infra2/camera_info
+          depth_topic: /camera/_sim/infra2/depth_float
+        head_d435i_color:
+          frame_name: camera_color_optical_frame
+          image_topic: /camera/_sim/color/rgb
+          info_topic: /camera/_sim/color/camera_info
+          depth_topic: /camera/_sim/color/depth_float
+
+/camera/d435i_bridge:
+  ros__parameters:
+    # RealSense-compatible depth: 16UC1 millimetres, zero means invalid.
+    min_depth: 0.195
+    max_depth: 10.0
+    publish_legacy_head_topics: false

@@ -1,5 +1,9 @@
 <?xml version="1.0"?>
 <robot name="xlerobot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="control_backend" default="none"/>
+  <xacro:property name="control_backend" value="$(arg control_backend)"/>
+  <xacro:arg name="gazebo_controllers_file" default=""/>
+  <xacro:property name="gazebo_controllers_file" value="$(arg gazebo_controllers_file)"/>
   <xacro:property name="robot_simulator" value="$(env ROBOT_SIMULATOR)" lazy_eval="false"/>
   <xacro:property name="robot_left_arm" value="$(env ROBOT_LEFT_ARM)" lazy_eval="false"/>
   <xacro:property name="robot_right_arm" value="$(env ROBOT_RIGHT_ARM)" lazy_eval="false"/>
@@ -18,6 +22,16 @@
     <xacro:property name="invalid_camera" value="${xacro.fatal('ROBOT_CAMERA must be none or d435i; got ' + robot_camera)}" lazy_eval="false"/>
   </xacro:if>
 
+  <xacro:if value="${control_backend not in ['none', 'mock', 'gazebo']}">
+    <xacro:property name="invalid_control_backend" value="${xacro.fatal('control_backend must be none, mock, or gazebo; got ' + control_backend)}" lazy_eval="false"/>
+  </xacro:if>
+  <xacro:if value="${control_backend == 'gazebo' and robot_simulator != 'gazebo'}">
+    <xacro:property name="invalid_gazebo_simulator" value="${xacro.fatal('control_backend gazebo requires ROBOT_SIMULATOR=gazebo')}" lazy_eval="false"/>
+  </xacro:if>
+  <xacro:if value="${control_backend == 'gazebo' and not gazebo_controllers_file}">
+    <xacro:property name="missing_gazebo_controllers_file" value="${xacro.fatal('gazebo_controllers_file is required for control_backend gazebo')}" lazy_eval="false"/>
+  </xacro:if>
+
   <!-- xacro:eval-comments -->
   <!-- ROBOT_SIMULATOR=${robot_simulator}; ROBOT_LEFT_ARM=${robot_left_arm}; ROBOT_RIGHT_ARM=${robot_right_arm}; ROBOT_CAMERA=${robot_camera} -->
 
@@ -25,6 +39,8 @@
   <xacro:include filename="xlerobot/add-ons/left_arm.xacro"/>
   <xacro:include filename="xlerobot/add-ons/right_arm.xacro"/>
   <xacro:include filename="xlerobot/add-ons/camera.xacro"/>
+  <xacro:include filename="xlerobot/control/mock.ros2_control.xacro"/>
+  <xacro:include filename="xlerobot/control/gazebo.ros2_control.xacro"/>
 
   <xacro:xlerobot_body/>
   <xacro:if value="${robot_left_arm == 'so101'}">
@@ -35,5 +51,11 @@
   </xacro:if>
   <xacro:if value="${robot_camera == 'd435i'}">
     <xacro:xlerobot_camera/>
+  </xacro:if>
+  <xacro:if value="${control_backend == 'mock'}">
+    <xacro:xlerobot_mock_control left_arm="${robot_left_arm}" right_arm="${robot_right_arm}" camera="${robot_camera}"/>
+  </xacro:if>
+  <xacro:if value="${control_backend == 'gazebo'}">
+    <xacro:xlerobot_gazebo_control left_arm="${robot_left_arm}" right_arm="${robot_right_arm}" controllers_file="${gazebo_controllers_file}"/>
   </xacro:if>
 </robot>

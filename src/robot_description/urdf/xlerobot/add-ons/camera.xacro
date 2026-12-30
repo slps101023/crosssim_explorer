@@ -2,25 +2,10 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="xlerobot">
   <xacro:macro name="xlerobot_camera" params="">
     <link name="head_camera_link">
-      <inertial>
-        <origin xyz="0 0 0" rpy="0 0 0" />
-        <mass value="0" />
-        <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
-      </inertial>
     </link>
     <link name="head_camera_rgb_frame">
-      <inertial>
-        <origin xyz="0 0 0" rpy="0 0 0" />
-        <mass value="0" />
-        <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
-      </inertial>
     </link>
     <link name="head_camera_depth_frame">
-      <inertial>
-        <origin xyz="0 0 0" rpy="0 0 0" />
-        <mass value="0" />
-        <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
-      </inertial>
     </link>
     <link name="camera_link" />
     <link name="camera_depth_frame" />

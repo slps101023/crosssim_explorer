@@ -3,7 +3,7 @@
 
 系統架構簡報大綱：[SYSTEM_ARCHITECTURE_PRESENTATION_OUTLINE.md](SYSTEM_ARCHITECTURE_PRESENTATION_OUTLINE.md)。
 
-## 機器人引入架構（已議定的規劃，尚未實作）
+## 機器人引入架構（已議定，逐步實作中）
 
 - 機器人本體包含底盤、差速輪、頭部轉動機構與配件安裝位置；SO101 手臂和相機屬於可選配件。
 - 使用 Xacro 組合機器人，展開後的 URDF 是連桿、關節、慣性與安裝位置的共同結構來源。MJCF 與 USD 以該 URDF 為來源。
@@ -11,9 +11,9 @@
 - 左、右 SO101 手臂各自可選，允許不安裝、只裝單側或雙側都裝。
 - MJCF 與 USD 只作為機器人資產；場景和機器人的出生位置由模擬器啟動層決定。
 
-### 機器人引入的必填環境變數（規劃中，尚未實作）
+### 機器人引入的必填環境變數（Xacro 與現階段 launch 已實作）
 
-目前機器人引入流程尚未讀取下列變數。規劃要求四個變數都由使用者明確設定，沒有預設值；不安裝手臂或相機時，也必須明確填入 `none`。缺少變數或填入不支援的值時，應報錯並停止產生模型。表中的名稱與可選值是規劃中的介面。
+目前 Xacro 組裝入口與 mock／Gazebo 啟動流程會讀取下列變數。四個變數都須由使用者明確設定，沒有預設值；不安裝手臂或相機時，也須明確填入 `none`。缺少變數或填入不支援的值時，Xacro 會報錯並停止產生模型。其他模擬器的引入流程仍待實作。
 
 其餘環境變數及實作所需選項留待開發階段決定。
 
@@ -40,7 +40,7 @@ Gazebo 路線使用 Xacro 展開後的 URDF；在 Xacro 中依需求組合 `<ros
 
 本機安裝版本為 `6.0.1-rc.7`。已安裝 URDF 匯入器與 ROS 2 Bridge；規劃在匯入 USD 後，由 Isaac Sim API 依共同控制與配件需求設定關節 drive 和感測器，再由人檢查結果。關節驅動與感測器屬於 USD 機器人資產，ROS 連線的 OmniGraph 由模擬器啟動層載入。此版本的 `isaacsim.ros2.sim_control` 用於模擬狀態與物件管理，不是 `ros2_control` 的 Controller Manager；本機未發現較新文件所述的 `isaacsim.ros2.control` 擴充。因此不能先假設 MuJoCo 的控制器 YAML 可直接在本機 Isaac Sim 載入。目前以 ROS 2 Bridge／OmniGraph 為討論基線。
 
-### ROS 2 對外介面（已議定，尚未實作）
+### ROS 2 對外介面（已議定，部分已實作）
 
 Gazebo、MuJoCo 和 Isaac Sim 對外提供相同的 topic 名稱、訊息型別與資料意義。以下項目已確認；模擬器內部 topic 可由各自的控制器或橋接對應到此介面。
 
@@ -66,10 +66,72 @@ Gazebo、MuJoCo 和 Isaac Sim 對外提供相同的 topic 名稱、訊息型別�
 
 所有訊息時間戳採用 `/clock` 的模擬時間，相關 ROS 節點啟用 `use_sim_time`。`/odom` 的發布來源同時負責 `odom → chassis`，其餘機器人連桿的 TF 由 URDF 與關節狀態產生。`JointTrajectory` 的關節名稱必須與 URDF 一致，各點包含目標位置與依序增加的 `time_from_start`；轉動關節位置單位為 rad，直線關節為 m。`JointState` 所有可動關節提供位置與速度；在三個模擬器尚未有一致的力矩定義前，`effort` 留空。`Odometry` 使用 `header.frame_id=odom`、`child_frame_id=chassis`，位置在 `odom` 框架，速度在 `chassis` 框架。每張影像與對應的 `CameraInfo` 使用相同時間戳和 `frame_id`，彩色影像與對齊深度也使用同一取樣時間。
 
-三個模擬器採用相同 QoS 類別：控制指令、`/joint_states` 和 `/odom` 使用 reliable；影像與 IMU 使用 best effort；`/tf_static` 使用 transient local。相機 IMU 若沒有姿態估計，仍提供角速度與線性加速度，但將 `orientation_covariance` 首項設為 `-1` 以標記姿態不可用，不以模擬器真值冒充感測結果；本體 IMU 依其自身能力另行設定。具體 QoS 佇列深度等實作參數在開發階段決定。這是規劃介面，尚未修改現有控制器、橋接或應用程式。
+三個模擬器採用相同 QoS 類別：控制指令、`/joint_states` 和 `/odom` 使用 reliable；影像與 IMU 使用 best effort；`/tf_static` 使用 transient local。相機 IMU 若沒有姿態估計，仍提供角速度與線性加速度，但將 `orientation_covariance` 首項設為 `-1` 以標記姿態不可用，不以模擬器真值冒充感測結果；本體 IMU 依其自身能力另行設定。具體 QoS 佇列深度等實作參數在開發階段決定。這是三種模擬器的共同介面規劃；現階段 Gazebo 已實作差速輪、頭部位置測試介面、關節狀態、里程計與 `/clock`，其餘項目仍待後續處理。
 
 對照 ROS Wiki 舊版資料時須注意 ROS 版本：ROS 1 的差速控制器常以 `geometry_msgs/Twist` 接收 `cmd_vel`，但本專案使用的 ROS 2 Lyrical [差速控制器介面](https://control.ros.org/lyrical/doc/ros2_controllers/diff_drive_controller/doc/userdoc.html)為 `geometry_msgs/msg/TwistStamped`；本表依已確認的專案介面採後者。`/camera/...`、`/imu` 及控制器前綴是本專案統一選定的名稱，訊息型別則採相應的 ROS 2 標準訊息。
 
 ### 後續拓展：多機器人 topic 前綴
 
 目前表格定義單台機器人的對外 topic。未來需要同時控制多台機器人時，再為每台機器人的 topic 加上各自前綴，例如 `/robot_1/cmd_vel` 與 `/robot_2/cmd_vel`；前綴命名與設定方式屆時決定。多機器人也須避免 TF 座標框架名稱互相衝突，但不改變本階段已議定的單機介面。
+
+## 現階段：RViz mock 控制測試
+
+目前可用 `ros2_control` 的 `mock_components/GenericSystem`，在不啟動模擬器時測試差速輪、頭部 pan／tilt 與相機 IMU 的 ROS 介面。這是控制流程測試；`ROBOT_SIMULATOR=gazebo` 目前只供 Xacro 選擇組合，以下指令不會啟動 Gazebo。手臂只發布關節狀態，尚無手臂控制器。相機 IMU 發布固定初始值，不代表真實感測資料。
+
+```bash
+cd /home/lihsun/crosssim_explorer
+source /opt/ros/lyrical/setup.bash
+colcon build --packages-select robot_description robot_control
+source install/setup.bash
+export ROBOT_SIMULATOR=gazebo
+export ROBOT_LEFT_ARM=so101
+export ROBOT_RIGHT_ARM=so101
+export ROBOT_CAMERA=d435i
+export __GLX_VENDOR_LIBRARY_NAME=mesa
+export LIBGL_ALWAYS_SOFTWARE=1
+ros2 launch robot_control mock_control.launch.py
+```
+
+若只測 topic 而不開 RViz，在最後一行加上 `use_rviz:=false`。若不安裝手臂或相機，對應環境變數仍須設為 `none`。另一個終端機先載入 ROS 環境，然後檢查控制器與發送指令：
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source /home/lihsun/crosssim_explorer/install/setup.bash
+ros2 control list_controllers
+ros2 topic pub --once /head_position_controller/commands std_msgs/msg/Float64MultiArray '{data: [0.3, -0.1]}'
+ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/TwistStamped '{header: {frame_id: chassis}, twist: {linear: {x: 0.1}, angular: {z: 0.2}}}'
+```
+
+觀察到機器人移動後，按 Ctrl+C 停止持續發送 `/cmd_vel`；差速控制器會在 0.5 秒沒有新指令後停車。可用 `ros2 topic echo /joint_states`、`ros2 topic echo /odom` 與 `ros2 topic echo /camera/imu` 檢查回饋。`/camera/imu` 只在 `ROBOT_CAMERA=d435i` 時發布，且姿態 covariance 的第一項為 `-1`，表示目前沒有姿態估計。當前頭部測試介面是 `/head_position_controller/commands`（`Float64MultiArray`，順序為 pan、tilt）；上方規劃表中的 `/head_controller/joint_trajectory` 尚未實作。
+
+## Gazebo Sim 啟動與控制測試
+
+`simulation_bringup/gazebo.launch.py` 以 Gazebo 的 `empty` 世界生成 Xacro 組合的機器人，並在 Gazebo 內由 `gz_ros2_control` 建立 controller manager。launch 啟動關節狀態、差速輪與頭部位置控制器；`ros_gz_bridge` 只將 Gazebo 的模擬時鐘橋接到 ROS `/clock`。輪子與頭部控制使用 `gz_ros2_control`，不另行橋接 `/cmd_vel`。目前雙側手臂只提供關節狀態；D435i 只有模型幾何，Gazebo 影像與 IMU 感測器尚未加入。
+
+```bash
+cd /home/lihsun/crosssim_explorer
+source /opt/ros/lyrical/setup.bash
+colcon build --packages-select robot_description robot_control simulation_bringup
+source install/setup.bash
+export ROBOT_SIMULATOR=gazebo
+export ROBOT_LEFT_ARM=so101
+export ROBOT_RIGHT_ARM=so101
+export ROBOT_CAMERA=d435i
+ros2 launch simulation_bringup gazebo.launch.py
+```
+
+無圖形介面測試可將最後一行改成 `ros2 launch simulation_bringup gazebo.launch.py gz_args:='-s -r empty.sdf'`。若只測底盤與頭部，請將左右手臂與相機三個環境變數都明確設為 `none`。
+
+另一個終端機載入 ROS 環境後測試：
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source /home/lihsun/crosssim_explorer/install/setup.bash
+ros2 control list_controllers
+ros2 topic echo /clock --once
+ros2 topic pub --once /head_position_controller/commands std_msgs/msg/Float64MultiArray '{data: [0.2, 0.1]}'
+ros2 topic echo /joint_states --once
+ros2 topic pub -s -r 10 /cmd_vel geometry_msgs/msg/TwistStamped '{header: {stamp: now, frame_id: chassis}, twist: {linear: {x: 0.1}, angular: {z: 0.0}}}'
+```
+
+觀察機器人前進後按 Ctrl+C 停止發送，然後以 `ros2 topic echo /odom --once` 和 `gz model -m xlerobot -p` 比對 ROS 里程計與 Gazebo 模型位姿。`ros2 topic pub` 的 `-s` 會使用 `/clock` 的模擬時間；省略它而使用 `stamp: now` 會寫入牆上時間，使差速控制器的指令逾時判斷失準。
