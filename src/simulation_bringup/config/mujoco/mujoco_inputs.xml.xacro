@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<mujoco_inputs xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="robot_camera" value="$(env ROBOT_CAMERA)"/>
+  <raw_inputs>
+    <option integrator="implicitfast"/>
+    <actuator>
+      <velocity name="left_wheel_drive_joint" joint="left_wheel_drive_joint" kv="20" forcerange="-10 10"/>
+      <velocity name="right_wheel_drive_joint" joint="right_wheel_drive_joint" kv="20" forcerange="-10 10"/>
+      <position name="head_pan_joint" joint="head_pan_joint" kp="20" kv="2" ctrlrange="-3.2 3.2"/>
+      <position name="head_tilt_joint" joint="head_tilt_joint" kp="20" kv="2" ctrlrange="-0.76 1.45"/>
+    </actuator>
+    <sensor>
+      <framepos name="chassis_pose_pos" objtype="site" objname="chassis"/>
+      <framequat name="chassis_pose_quat" objtype="site" objname="chassis"/>
+      <xacro:if value="${robot_camera == 'd435i'}">
+        <!-- The hardware interface requires a quaternion; public RealSense-compatible IMU topics must not expose this ground truth. -->
+        <framequat name="camera_imu_quat" objtype="site" objname="camera_imu_optical_frame"/>
+        <gyro name="camera_imu_gyro" site="camera_imu_optical_frame"/>
+        <accelerometer name="camera_imu_accel" site="camera_imu_optical_frame"/>
+      </xacro:if>
+    </sensor>
+  </raw_inputs>
+  <processed_inputs>
+    <!-- Decorative caster meshes sit below the drive wheels; keep them visible without ground contact. -->
+    <modify_element type="geom" mesh="raskogwheel1" class="collision" contype="0" conaffinity="0"/>
+    <modify_element type="geom" mesh="raskogwheel2" class="collision" contype="0" conaffinity="0"/>
+    <!-- The D435i cameras are mounted from d435i.xml during model generation. -->
+  </processed_inputs>
+</mujoco_inputs>

@@ -1,0 +1,6 @@
+# Python dependencies used by the installed MuJoCo URDF-to-MJCF converter.
+# ROS 2 packages remain in /opt/ros/lyrical and are not installed by pip.
+mujoco==3.8.0
+numpy==2.6.0
+obj2mjcf==0.0.25
+trimesh==4.11.4

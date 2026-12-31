@@ -4,8 +4,6 @@
       head_camera_plugin:
         type: mujoco_ros2_control_plugins/CameraPlugin
         camera_publish_rate: 30.0
-        room_room_interior:
-          policy: disabled
         head_d435i_infra1:
           frame_name: camera_infra1_optical_frame
           image_topic: /camera/_sim/infra1/rgb

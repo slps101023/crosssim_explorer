@@ -4,6 +4,8 @@
   <xacro:property name="control_backend" value="$(arg control_backend)"/>
   <xacro:arg name="gazebo_controllers_file" default=""/>
   <xacro:property name="gazebo_controllers_file" value="$(arg gazebo_controllers_file)"/>
+  <xacro:arg name="mujoco_scene_file" default=""/>
+  <xacro:property name="mujoco_scene_file" value="$(arg mujoco_scene_file)"/>
   <xacro:property name="robot_simulator" value="$(env ROBOT_SIMULATOR)" lazy_eval="false"/>
   <xacro:property name="robot_left_arm" value="$(env ROBOT_LEFT_ARM)" lazy_eval="false"/>
   <xacro:property name="robot_right_arm" value="$(env ROBOT_RIGHT_ARM)" lazy_eval="false"/>
@@ -22,14 +24,21 @@
     <xacro:property name="invalid_camera" value="${xacro.fatal('ROBOT_CAMERA must be none or d435i; got ' + robot_camera)}" lazy_eval="false"/>
   </xacro:if>
 
-  <xacro:if value="${control_backend not in ['none', 'mock', 'gazebo']}">
-    <xacro:property name="invalid_control_backend" value="${xacro.fatal('control_backend must be none, mock, or gazebo; got ' + control_backend)}" lazy_eval="false"/>
+  <xacro:if value="${control_backend not in ['none', 'mock', 'gazebo', 'mujoco']}">
+    <xacro:property name="invalid_control_backend" value="${xacro.fatal('control_backend must be none, mock, gazebo, or mujoco; got ' + control_backend)}" lazy_eval="false"/>
   </xacro:if>
   <xacro:if value="${control_backend == 'gazebo' and robot_simulator != 'gazebo'}">
     <xacro:property name="invalid_gazebo_simulator" value="${xacro.fatal('control_backend gazebo requires ROBOT_SIMULATOR=gazebo')}" lazy_eval="false"/>
   </xacro:if>
   <xacro:if value="${control_backend == 'gazebo' and not gazebo_controllers_file}">
     <xacro:property name="missing_gazebo_controllers_file" value="${xacro.fatal('gazebo_controllers_file is required for control_backend gazebo')}" lazy_eval="false"/>
+  </xacro:if>
+
+  <xacro:if value="${control_backend == 'mujoco' and robot_simulator != 'mujoco'}">
+    <xacro:property name="invalid_mujoco_simulator" value="${xacro.fatal('control_backend mujoco requires ROBOT_SIMULATOR=mujoco')}" lazy_eval="false"/>
+  </xacro:if>
+  <xacro:if value="${control_backend == 'mujoco' and not mujoco_scene_file}">
+    <xacro:property name="missing_mujoco_scene_file" value="${xacro.fatal('mujoco_scene_file is required for control_backend mujoco')}" lazy_eval="false"/>
   </xacro:if>
 
   <!-- xacro:eval-comments -->
@@ -41,6 +50,7 @@
   <xacro:include filename="xlerobot/add-ons/camera.xacro"/>
   <xacro:include filename="xlerobot/control/mock.ros2_control.xacro"/>
   <xacro:include filename="xlerobot/control/gazebo.ros2_control.xacro"/>
+  <xacro:include filename="xlerobot/control/mujoco.ros2_control.xacro"/>
 
   <xacro:xlerobot_body/>
   <xacro:if value="${robot_left_arm == 'so101'}">
@@ -57,5 +67,8 @@
   </xacro:if>
   <xacro:if value="${control_backend == 'gazebo'}">
     <xacro:xlerobot_gazebo_control left_arm="${robot_left_arm}" right_arm="${robot_right_arm}" controllers_file="${gazebo_controllers_file}"/>
+  </xacro:if>
+  <xacro:if value="${control_backend == 'mujoco'}">
+    <xacro:xlerobot_mujoco_control left_arm="${robot_left_arm}" right_arm="${robot_right_arm}" scene_file="${mujoco_scene_file}"/>
   </xacro:if>
 </robot>
