@@ -1,117 +1,73 @@
+# CrossSim Explorer
 
-# Autonomous Exploration Agent
+CrossSim Explorer 使用同一份 Xacro 機器人描述，組裝 XLeRobot 的底盤、左右 SO101 手臂與 D435i 頭部相機，並在 RViz mock、Gazebo Sim 或 MuJoCo 測試控制與感測介面。**目前可控制差速輪與頭部 pan／tilt；手臂只有模型與關節狀態，尚無手臂控制器。**
 
-系統架構簡報大綱：[SYSTEM_ARCHITECTURE_PRESENTATION_OUTLINE.md](SYSTEM_ARCHITECTURE_PRESENTATION_OUTLINE.md)。
+## 目前支援狀態
 
-## 機器人引入架構（已議定，逐步實作中）
+| 模式 | 底盤與頭部 | 手臂 | D435i | 用途 |
+| --- | --- | --- | --- | --- |
+| RViz mock | 指令與關節狀態測試 | 顯示及關節狀態 | IMU 固定初始值；沒有影像 | 不啟動物理模擬器，先確認 ROS 控制流程 |
+| Gazebo Sim | 差速輪、頭部、里程計、模擬時鐘 | 模型及關節狀態 | 只有模型外觀，尚無影像與 IMU 感測資料 | 測試物理運動與控制 |
+| MuJoCo | 差速輪、頭部、里程計、模擬時鐘 | 模型及被動關節狀態 | 彩色、深度、紅外線影像及 IMU，經橋接發布 | 測試物理運動與相機資料 |
+| Isaac Sim | 規劃中 | 規劃中 | 規劃中 | 尚無可用啟動流程 |
 
-- 機器人本體包含底盤、差速輪、頭部轉動機構與配件安裝位置；SO101 手臂和相機屬於可選配件。
-- 使用 Xacro 組合機器人，展開後的 URDF 是連桿、關節、慣性與安裝位置的共同結構來源。MJCF 與 USD 以該 URDF 為來源。
-- 共用一份關節控制與感測需求，包括各關節採速度或位置命令；Gazebo、MuJoCo 和 Isaac Sim 各自對應到模擬器機制。三個模擬器所有對外 ROS topic 的名稱與訊息型別必須統一，已議定的介面清單見下方，其餘實作參數在開發階段決定；不預設沿用目前 MuJoCo 的名稱。URDF 的所有可動關節必須在轉換產物中同名且一一對應；不同名或缺少時須報錯。固定關節改為檢查連接與相對位置。模擬器可另設底盤浮動自由度，但不得取代或改名 URDF 關節。
-- 左、右 SO101 手臂各自可選，允許不安裝、只裝單側或雙側都裝。
-- MJCF 與 USD 只作為機器人資產；場景和機器人的出生位置由模擬器啟動層決定。
+下列指令以 ROS 2 Lyrical 安裝在 `/opt/ros/lyrical` 為前提。需要 `colcon`；Gazebo 流程需要 Gazebo Sim 與 `gz_ros2_control`，MuJoCo 流程需要 `mujoco_ros2_control`。ROS 套件使用系統的 ROS 安裝，**不要安裝到 conda 環境**。
 
-### 機器人引入的必填環境變數（Xacro 與現階段 launch 已實作）
+## 五分鐘啟動：RViz mock
 
-目前 Xacro 組裝入口與 mock／Gazebo 啟動流程會讀取下列變數。四個變數都須由使用者明確設定，沒有預設值；不安裝手臂或相機時，也須明確填入 `none`。缺少變數或填入不支援的值時，Xacro 會報錯並停止產生模型。其他模擬器的引入流程仍待實作。
-
-其餘環境變數及實作所需選項留待開發階段決定。
-
-| 變數 | 用途 | 規劃可選值 |
-| --- | --- | --- |
-| `ROBOT_SIMULATOR` | 選擇模擬器與模型產出路線 | `gazebo`、`mujoco`、`isaac_sim` |
-| `ROBOT_LEFT_ARM` | 選擇左側手臂 | `none`、`so101` |
-| `ROBOT_RIGHT_ARM` | 選擇右側手臂 | `none`、`so101` |
-| `ROBOT_CAMERA` | 選擇頭部相機 | `none`、`d435i` |
-
-頭部 pan／tilt 機構屬於本體，因此不設配件切換變數。模型生成時須記錄上述變數的實際值，以便追溯 URDF、MJCF 或 USD 的組合。
-
-現有 URDF 含 41 個固定關節與 16 個可動關節。MuJoCo 的 MJCF 沒有固定關節型別，現有 MJCF 另有 URDF 未定義的浮動根關節 `joint_0`；上述驗證規則據此區分可動關節、固定連接與模擬器專用自由度。
-
-### Gazebo Sim
-
-Gazebo 路線使用 Xacro 展開後的 URDF；在 Xacro 中依需求組合 `<ros2_control>` 硬體介面與 Gazebo 專用的 `<gazebo><plugin>` 設定。Gazebo Sim 的 `gz_ros2_control` 外掛讀取這些設定、建立 controller manager，並載入控制器 YAML。相機等感測器仍須有對應的 Gazebo 感測器設定；其 ROS 對外介面與其他模擬器一致，依下方已議定的 topic 與訊息型別提供資料。場景與出生位置仍屬於模擬器啟動層。
-
-### MuJoCo：MJCF 需要人工修改
-
-目前規劃中，從 URDF 轉換所得的 MJCF **需要由人檢查並修改**，補齊或調整 `<actuator>`、`<sensor>`、相機及相關物理設定，再確認它們與 URDF 的 `<ros2_control>` 介面及控制器設定相符。人工設定按本體、左手臂、右手臂、相機分開保存並依組合選用，避免重新轉換時被覆蓋。MJCF 提供 `<include>` 組合 XML 片段與 `<attach>` 附加子模型；環境變數與條件選擇由組裝流程處理，對已產生元素的屬性調整方式仍待確認。單憑 `<ros2_control>` 標籤，不能完整自動推導這些 MuJoCo 設定。現有 `src/simulation_bringup/model/xlerobot.xml` 可作為對照，但不視為已完成自動轉換。
-
-### Isaac Sim
-
-本機安裝版本為 `6.0.1-rc.7`。已安裝 URDF 匯入器與 ROS 2 Bridge；規劃在匯入 USD 後，由 Isaac Sim API 依共同控制與配件需求設定關節 drive 和感測器，再由人檢查結果。關節驅動與感測器屬於 USD 機器人資產，ROS 連線的 OmniGraph 由模擬器啟動層載入。此版本的 `isaacsim.ros2.sim_control` 用於模擬狀態與物件管理，不是 `ros2_control` 的 Controller Manager；本機未發現較新文件所述的 `isaacsim.ros2.control` 擴充。因此不能先假設 MuJoCo 的控制器 YAML 可直接在本機 Isaac Sim 載入。目前以 ROS 2 Bridge／OmniGraph 為討論基線。
-
-### ROS 2 對外介面（已議定，部分已實作）
-
-Gazebo、MuJoCo 和 Isaac Sim 對外提供相同的 topic 名稱、訊息型別與資料意義。以下項目已確認；模擬器內部 topic 可由各自的控制器或橋接對應到此介面。
-
-| 用途 | Topic | 訊息型別 | 資料意義 |
-| --- | --- | --- | --- |
-| 底盤速度指令 | `/cmd_vel` | `geometry_msgs/msg/TwistStamped` | `header.frame_id=chassis`；只使用 `linear.x`（m/s）與 `angular.z`（rad/s）；0.5 秒沒有新指令就停車 |
-| 頭部指令 | `/head_controller/joint_trajectory` | `trajectory_msgs/msg/JointTrajectory` | 以 URDF 關節名稱指定 pan／tilt 目標位置及到達時間 |
-| 左手臂指令 | `/left_arm_controller/joint_trajectory` | `trajectory_msgs/msg/JointTrajectory` | 安裝左手臂時，以 URDF 關節名稱指定目標位置及到達時間 |
-| 右手臂指令 | `/right_arm_controller/joint_trajectory` | `trajectory_msgs/msg/JointTrajectory` | 安裝右手臂時，以 URDF 關節名稱指定目標位置及到達時間 |
-| 關節回饋 | `/joint_states` | `sensor_msgs/msg/JointState` | 輪子、頭部及實際安裝的手臂關節；`name` 與 URDF 完全一致；提供位置與速度，`effort` 暫留空 |
-| 底盤里程計 | `/odom` | `nav_msgs/msg/Odometry` | 由輪子回饋推算的位置與速度；位置在 `odom` 框架、速度在 `chassis` 框架；視覺里程計和模擬器真值另用其他 topic |
-| D435i 彩色影像 | `/camera/color/image_raw` | `sensor_msgs/msg/Image` | 僅安裝 D435i 時提供；編碼 `rgb8` |
-| D435i 彩色相機資訊 | `/camera/color/camera_info` | `sensor_msgs/msg/CameraInfo` | 與彩色影像對應的內參與座標框架 |
-| D435i 對齊深度 | `/camera/aligned_depth_to_color/image_raw` | `sensor_msgs/msg/Image` | 僅安裝 D435i 時提供；編碼 `16UC1`，每單位 1 mm，與彩色影像對齊 |
-| D435i 對齊深度相機資訊 | `/camera/aligned_depth_to_color/camera_info` | `sensor_msgs/msg/CameraInfo` | 與對齊深度對應的內參與座標框架 |
-| D435i IMU | `/camera/imu` | `sensor_msgs/msg/Imu` | 僅安裝 D435i 時提供；包含該相機 IMU 的角速度與線性加速度，不代表機器人本體 IMU |
-| 機器人本體 IMU | `/imu` | `sensor_msgs/msg/Imu` | 本體配有 IMU 時提供；`frame_id` 對應該感測器在 URDF 中的座標框架，不與相機 IMU 混用 |
-| 模擬時間 | `/clock` | `rosgraph_msgs/msg/Clock` | 三個模擬器共用的 ROS 模擬時間來源 |
-| 動態座標轉換 | `/tf` | `tf2_msgs/msg/TFMessage` | 動態座標框架；`odom → chassis` 只由一個來源發布 |
-| 靜態座標轉換 | `/tf_static` | `tf2_msgs/msg/TFMessage` | 靜態座標框架 |
-
-相機對外 topic 採用 `/camera/...`，不沿用現有重複的 `/camera/camera/...`。D435i 的必要輸出限於上表彩色影像、對齊深度、各自的 `CameraInfo` 與相機 IMU；紅外線影像與相機外參留作後續共同擴充。若機器人本體配有 IMU，須獨立設定感測器與座標框架，不能與相機 IMU 混用。本體 IMU 沿用既有的 Xacro 組合與各模擬器對應流程，不另設安裝流程。感測資料的 `frame_id` 必須對應 URDF 中的座標框架。
-
-所有訊息時間戳採用 `/clock` 的模擬時間，相關 ROS 節點啟用 `use_sim_time`。`/odom` 的發布來源同時負責 `odom → chassis`，其餘機器人連桿的 TF 由 URDF 與關節狀態產生。`JointTrajectory` 的關節名稱必須與 URDF 一致，各點包含目標位置與依序增加的 `time_from_start`；轉動關節位置單位為 rad，直線關節為 m。`JointState` 所有可動關節提供位置與速度；在三個模擬器尚未有一致的力矩定義前，`effort` 留空。`Odometry` 使用 `header.frame_id=odom`、`child_frame_id=chassis`，位置在 `odom` 框架，速度在 `chassis` 框架。每張影像與對應的 `CameraInfo` 使用相同時間戳和 `frame_id`，彩色影像與對齊深度也使用同一取樣時間。
-
-三個模擬器採用相同 QoS 類別：控制指令、`/joint_states` 和 `/odom` 使用 reliable；影像與 IMU 使用 best effort；`/tf_static` 使用 transient local。相機 IMU 若沒有姿態估計，仍提供角速度與線性加速度，但將 `orientation_covariance` 首項設為 `-1` 以標記姿態不可用，不以模擬器真值冒充感測結果；本體 IMU 依其自身能力另行設定。具體 QoS 佇列深度等實作參數在開發階段決定。這是三種模擬器的共同介面規劃；現階段 Gazebo 已實作差速輪、頭部位置測試介面、關節狀態、里程計與 `/clock`，其餘項目仍待後續處理。
-
-對照 ROS Wiki 舊版資料時須注意 ROS 版本：ROS 1 的差速控制器常以 `geometry_msgs/Twist` 接收 `cmd_vel`，但本專案使用的 ROS 2 Lyrical [差速控制器介面](https://control.ros.org/lyrical/doc/ros2_controllers/diff_drive_controller/doc/userdoc.html)為 `geometry_msgs/msg/TwistStamped`；本表依已確認的專案介面採後者。`/camera/...`、`/imu` 及控制器前綴是本專案統一選定的名稱，訊息型別則採相應的 ROS 2 標準訊息。
-
-### 後續拓展：多機器人 topic 前綴
-
-目前表格定義單台機器人的對外 topic。未來需要同時控制多台機器人時，再為每台機器人的 topic 加上各自前綴，例如 `/robot_1/cmd_vel` 與 `/robot_2/cmd_vel`；前綴命名與設定方式屆時決定。多機器人也須避免 TF 座標框架名稱互相衝突，但不改變本階段已議定的單機介面。
-
-## 現階段：RViz mock 控制測試
-
-目前可用 `ros2_control` 的 `mock_components/GenericSystem`，在不啟動模擬器時測試差速輪、頭部 pan／tilt 與相機 IMU 的 ROS 介面。這是控制流程測試；`ROBOT_SIMULATOR=gazebo` 目前只供 Xacro 選擇組合，以下指令不會啟動 Gazebo。手臂只發布關節狀態，尚無手臂控制器。相機 IMU 發布固定初始值，不代表真實感測資料。
+先取得專案並建置。已經有原始碼時，從 `cd crosssim_explorer` 開始：
 
 ```bash
-cd /home/lihsun/crosssim_explorer
+git clone https://github.com/slps101023/crosssim_explorer.git
+cd crosssim_explorer
 source /opt/ros/lyrical/setup.bash
-colcon build --packages-select robot_description robot_control
+colcon build --packages-select robot_description robot_control simulation_bringup
 source install/setup.bash
+
 export ROBOT_SIMULATOR=gazebo
 export ROBOT_LEFT_ARM=so101
 export ROBOT_RIGHT_ARM=so101
 export ROBOT_CAMERA=d435i
-export __GLX_VENDOR_LIBRARY_NAME=mesa
-export LIBGL_ALWAYS_SOFTWARE=1
 ros2 launch robot_control mock_control.launch.py
 ```
 
-若只測 topic 而不開 RViz，在最後一行加上 `use_rviz:=false`。若不安裝手臂或相機，對應環境變數仍須設為 `none`。另一個終端機先載入 ROS 環境，然後檢查控制器與發送指令：
+這裡的 `ROBOT_SIMULATOR=gazebo` 用來選擇 Xacro 模型；`mock_control.launch.py` **不會啟動 Gazebo**。正常情況會開啟 RViz，並在終端機看到控制器啟用。若只測 ROS topic，不需要 RViz，把最後一行改成 `ros2 launch robot_control mock_control.launch.py use_rviz:=false`。
+
+另一個終端機先進入同一個專案根目錄、載入環境，然後檢查：
 
 ```bash
 source /opt/ros/lyrical/setup.bash
-source /home/lihsun/crosssim_explorer/install/setup.bash
+source install/setup.bash
 ros2 control list_controllers
-ros2 topic pub --once /head_position_controller/commands std_msgs/msg/Float64MultiArray '{data: [0.3, -0.1]}'
-ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/TwistStamped '{header: {frame_id: chassis}, twist: {linear: {x: 0.1}, angular: {z: 0.2}}}'
+ros2 topic echo /joint_states --once
+ros2 topic pub --once /head_position_controller/commands std_msgs/msg/Float64MultiArray '{data: [0.2, 0.1]}'
 ```
 
-觀察到機器人移動後，按 Ctrl+C 停止持續發送 `/cmd_vel`；差速控制器會在 0.5 秒沒有新指令後停車。可用 `ros2 topic echo /joint_states`、`ros2 topic echo /odom` 與 `ros2 topic echo /camera/imu` 檢查回饋。`/camera/imu` 只在 `ROBOT_CAMERA=d435i` 時發布，且姿態 covariance 的第一項為 `-1`，表示目前沒有姿態估計。當前頭部測試介面是 `/head_position_controller/commands`（`Float64MultiArray`，順序為 pan、tilt）；上方規劃表中的 `/head_controller/joint_trajectory` 尚未實作。
+頭部指令依序是 pan、tilt，單位為 rad。mock 的相機 IMU 只提供固定測試值，不代表真實感測資料。
 
-## Gazebo Sim 啟動與控制測試
+## 選擇機器人配置
 
-`simulation_bringup/gazebo.launch.py` 以 Gazebo 的 `empty` 世界生成 Xacro 組合的機器人，並在 Gazebo 內由 `gz_ros2_control` 建立 controller manager。launch 啟動關節狀態、差速輪與頭部位置控制器；`ros_gz_bridge` 只將 Gazebo 的模擬時鐘橋接到 ROS `/clock`。輪子與頭部控制使用 `gz_ros2_control`，不另行橋接 `/cmd_vel`。目前雙側手臂只提供關節狀態；D435i 只有模型幾何，Gazebo 影像與 IMU 感測器尚未加入。
+四個 `ROBOT_*` 環境變數都**必須明確設定**；不安裝配件時也要填 `none`。
+
+| 變數 | 可選值 | 用途 |
+| --- | --- | --- |
+| `ROBOT_SIMULATOR` | `gazebo`、`mujoco`、`isaac_sim` | 選擇模型路線；目前只有前兩者有模擬器啟動流程 |
+| `ROBOT_LEFT_ARM` | `none`、`so101` | 左側手臂 |
+| `ROBOT_RIGHT_ARM` | `none`、`so101` | 右側手臂 |
+| `ROBOT_CAMERA` | `none`、`d435i` | 頭部相機 |
+
+頭部 pan／tilt 機構屬於本體，不隨 `ROBOT_CAMERA` 移除。若只想測底盤與頭部，可把左右手臂和相機都設為 `none`。直接展開機器人 URDF 可使用：
 
 ```bash
-cd /home/lihsun/crosssim_explorer
+xacro src/robot_description/urdf/robot.urdf.xacro -o /tmp/xlerobot.urdf
+```
+
+## Gazebo Sim
+
+在專案根目錄建置並載入 ROS 環境後，使用以下配置啟動完整模型：
+
+```bash
 source /opt/ros/lyrical/setup.bash
-colcon build --packages-select robot_description robot_control simulation_bringup
 source install/setup.bash
 export ROBOT_SIMULATOR=gazebo
 export ROBOT_LEFT_ARM=so101
@@ -120,18 +76,85 @@ export ROBOT_CAMERA=d435i
 ros2 launch simulation_bringup gazebo.launch.py
 ```
 
-無圖形介面測試可將最後一行改成 `ros2 launch simulation_bringup gazebo.launch.py gz_args:='-s -r empty.sdf'`。若只測底盤與頭部，請將左右手臂與相機三個環境變數都明確設為 `none`。
+無圖形介面時可改用 `ros2 launch simulation_bringup gazebo.launch.py gz_args:='-s -r empty.sdf'`。Gazebo 目前只橋接 `/clock`；輪子和頭部透過 `gz_ros2_control` 控制。D435i 在 Gazebo 尚未產生影像或 IMU 資料。
 
-另一個終端機載入 ROS 環境後測試：
+另一個已載入 ROS 環境的終端機可測試：
 
 ```bash
-source /opt/ros/lyrical/setup.bash
-source /home/lihsun/crosssim_explorer/install/setup.bash
 ros2 control list_controllers
 ros2 topic echo /clock --once
 ros2 topic pub --once /head_position_controller/commands std_msgs/msg/Float64MultiArray '{data: [0.2, 0.1]}'
-ros2 topic echo /joint_states --once
 ros2 topic pub -s -r 10 /cmd_vel geometry_msgs/msg/TwistStamped '{header: {stamp: now, frame_id: chassis}, twist: {linear: {x: 0.1}, angular: {z: 0.0}}}'
 ```
 
-觀察機器人前進後按 Ctrl+C 停止發送，然後以 `ros2 topic echo /odom --once` 和 `gz model -m xlerobot -p` 比對 ROS 里程計與 Gazebo 模型位姿。`ros2 topic pub` 的 `-s` 會使用 `/clock` 的模擬時間；省略它而使用 `stamp: now` 會寫入牆上時間，使差速控制器的指令逾時判斷失準。
+觀察移動後按 Ctrl+C 停止持續發送，再用 `ros2 topic echo /odom --once` 檢查里程計。`-s` 讓 `stamp: now` 使用 ROS 的模擬時間；Gazebo 控制測試不要以牆上時間送出速度指令。
+
+## MuJoCo
+
+MuJoCo 的 Python 轉換依賴放在專用 conda 環境；ROS 2 節點仍使用 `/opt/ros/lyrical`。專案的生成腳本固定尋找名為 `crosssim_mujoco`、Python 3.14 的環境。第一次使用時，在專案根目錄建立並安裝 [requirements.txt](requirements.txt)：
+
+```bash
+conda create -n crosssim_mujoco python=3.14 pip -y
+conda run -n crosssim_mujoco python -m pip install -r requirements.txt
+```
+
+每次選好配置後，**先生成 MJCF，再啟動**：
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+export ROBOT_SIMULATOR=mujoco
+export ROBOT_LEFT_ARM=so101
+export ROBOT_RIGHT_ARM=so101
+export ROBOT_CAMERA=d435i
+bash src/simulation_bringup/scripts/generate_mujoco.sh
+ros2 launch simulation_bringup mujoco.launch.py headless:=true
+```
+
+生成結果位於 `generated/mujoco/`，包含 `scene.xml`、`xlerobot.xml`、mesh 資產和記錄配置的 `robot_config.txt`。啟動檔會核對目前四個環境變數與生成時的配置；改變配件後要重新生成。MuJoCo 預設不開視窗；需要視窗時改成 `headless:=false`。
+
+在另一個已載入相同 ROS 環境的終端機檢查：
+
+```bash
+ros2 control list_controllers
+ros2 topic echo /clock --once
+ros2 topic echo /camera/color/camera_info --once
+ros2 topic echo /camera/imu --once
+ros2 topic echo /camera/aligned_depth_to_color/image_raw --once --field encoding
+```
+
+完整 D435i 配置應能收到彩色 `rgb8`、深度 `16UC1`、紅外線 `mono8` 影像，以及 `/camera/imu`。相機橋接使用 [相機設定](src/robot_control/config/mujoco_camera.yaml) 與 [校正值](src/robot_control/config/d435i_calibration.yaml)。
+
+## 常用 ROS 介面
+
+| Topic | 訊息型別 | 用途 |
+| --- | --- | --- |
+| `/cmd_vel` | `geometry_msgs/msg/TwistStamped` | 差速輪速度指令；模擬器測試須使用模擬時間戳 |
+| `/head_position_controller/commands` | `std_msgs/msg/Float64MultiArray` | 頭部 pan、tilt 位置指令，單位 rad |
+| `/joint_states` | `sensor_msgs/msg/JointState` | 關節回饋 |
+| `/odom` | `nav_msgs/msg/Odometry` | 底盤里程計，`odom → chassis` |
+| `/clock` | `rosgraph_msgs/msg/Clock` | 模擬時間；mock 預設不用 |
+| `/camera/color/image_raw`、`/camera/color/camera_info` | `sensor_msgs/msg/Image`、`CameraInfo` | MuJoCo D435i 彩色影像與內參 |
+| `/camera/aligned_depth_to_color/image_raw`、`/camera/aligned_depth_to_color/camera_info` | `sensor_msgs/msg/Image`、`CameraInfo` | MuJoCo D435i 對齊深度與內參 |
+| `/camera/imu` | `sensor_msgs/msg/Imu` | 相機 IMU；MuJoCo 有模擬資料，mock 只有固定測試值 |
+
+MuJoCo 橋接器另外發布 `/camera/depth/...`、`/camera/infra1/...`、`/camera/infra2/...` 和相機外參。相機 topic 採 `/camera/...`，不使用重複的 `/camera/camera/...`。
+
+## 專案位置與目前限制
+
+- `src/robot_description/`：Xacro 組裝入口、機器人本體、配件與 mesh。
+- `src/robot_control/`：控制器 YAML、相機設定與 RViz mock 啟動。
+- `src/simulation_bringup/`：Gazebo／MuJoCo 啟動、MuJoCo 模型生成與 D435i 橋接。
+- `generated/mujoco/`：本機生成物；切換配置時可重新生成，不作為手寫模型來源。
+
+目前手臂只提供關節狀態，沒有手臂動作指令。Gazebo 的 D435i 尚無影像與 IMU 感測器。MuJoCo 的彩色和對齊深度由不同回呼處理，已觀察到部分影格有相同時間戳，但**尚未保證每張影格都配對**。Isaac Sim 尚無啟動流程。
+
+## 模型與介面設計
+
+Xacro 展開的 URDF 是連桿、關節、慣性與安裝位置的共同結構來源；MJCF 由該 URDF 轉換，並依 `src/simulation_bringup/config/mujoco/` 的來源設定補齊 actuator、sensor 和相機。URDF 中所有可動關節應在轉換產物中保留同名對應；MuJoCo 可另有底座自由關節。模型資產與場景分開，出生位置由模擬器場景或啟動層決定。
+
+三種模擬器的目標是共用相同的 ROS topic、型別和座標框架。相機影像與其 CameraInfo 應具有相同時間戳和 `frame_id`；`/camera/imu` 在沒有姿態估計時以 `orientation_covariance[0] = -1` 表示姿態不可用。這些是介面目標；尚未完成或驗證的項目以上方「目前支援狀態」和「目前限制」為準。
+
+介面規劃中，`/odom` 的發布來源同時負責 `odom → chassis`，其他連桿 TF 由 URDF 與關節狀態產生；本體 IMU 若加入，應獨立使用 `/imu`，不與相機 IMU 混用。控制指令、`/joint_states`、`/odom` 規劃使用 reliable QoS，影像與 IMU 使用 best effort，`/tf_static` 使用 transient local。未來的手臂 `JointTrajectory` 須使用 URDF 關節名稱，但目前尚未實作手臂控制器。
+
+若同時執行不同模擬器，請給每次實驗不同的 `ROS_DOMAIN_ID`，並在該實驗的所有終端機使用相同值，避免控制器、`/robot_description` 與 `/clock` 相互干擾。
