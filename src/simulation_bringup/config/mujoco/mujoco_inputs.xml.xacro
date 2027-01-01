@@ -4,8 +4,8 @@
   <raw_inputs>
     <option integrator="implicitfast"/>
     <actuator>
-      <velocity name="left_wheel_drive_joint" joint="left_wheel_drive_joint" kv="20" forcerange="-10 10"/>
-      <velocity name="right_wheel_drive_joint" joint="right_wheel_drive_joint" kv="20" forcerange="-10 10"/>
+      <velocity name="left_drive_foot_joint" joint="left_drive_foot_joint" kv="2" forcerange="-10 10"/>
+      <velocity name="right_drive_foot_joint" joint="right_drive_foot_joint" kv="2" forcerange="-10 10"/>
       <position name="head_pan_joint" joint="head_pan_joint" kp="20" kv="2" ctrlrange="-3.2 3.2"/>
       <position name="head_tilt_joint" joint="head_tilt_joint" kp="20" kv="2" ctrlrange="-0.76 1.45"/>
     </actuator>

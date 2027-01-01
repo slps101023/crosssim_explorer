@@ -109,47 +109,93 @@
         <inertia ixx="0.1" ixy="0" ixz="0" iyy="0.1" iyz="0" izz="0.1" />
       </inertial>
     </link>
-    <link name="left_wheel">
-      <inertial>
-        <origin xyz="-0.000166043839771961 -0.00995475339374502 -0.000489501971657369" rpy="0 0 0" />
-        <mass value="0.15456768270291" />
-        <inertia ixx="0.000245068351862779" ixy="0" ixz="0" iyy="0.000467479771349798" iyz="0" izz="0.000245544385731947" />
-      </inertial>
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0" />
-        <geometry>
-          <mesh filename="package://robot_description/meshes/xlerobot/body/left_wheel_link.STL" />
-        </geometry>
-        <material name="dark_rubber">
-          <color rgba="0.08 0.08 0.08 1.0" />
-        </material>
-      </visual>
+    <!-- Provisional inertia keeps the wheel-foot joints in simulators; visual caster meshes remain fixed to chassis. -->
+    <link name="left_drive_foot">
       <collision>
-        <origin xyz="0 0 0" rpy="1.5707963267948966 0 0" />
+        <origin xyz="0 0.006 0" rpy="1.5708 0 0" />
         <geometry>
-          <cylinder radius="0.081" length="0.04" />
+          <cylinder radius="0.0374" length="0.046" />
         </geometry>
       </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
     </link>
-    <link name="right_wheel">
-      <inertial>
-        <origin xyz="-0.000167104435357453 0.0100183392975509 -0.00049262865718841" rpy="0 0 0" />
-        <mass value="0.154567682697732" />
-        <inertia ixx="0.000245068351874648" ixy="0" ixz="0" iyy="0.000467479771427522" iyz="0" izz="0.00024554438563928" />
-      </inertial>
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0" />
-        <geometry>
-          <mesh filename="package://robot_description/meshes/xlerobot/body/right_wheel_link.STL" />
-        </geometry>
-        <material name="dark_rubber" />
-      </visual>
+    <link name="right_drive_foot">
       <collision>
-        <origin xyz="0 0 0" rpy="1.5707963267948966 0 0" />
+        <origin xyz="0 0.006 0" rpy="1.5708 0 0" />
         <geometry>
-          <cylinder radius="0.081" length="0.04" />
+          <cylinder radius="0.0374" length="0.046" />
         </geometry>
       </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
+    </link>
+    <!-- ================= 左萬向輪 Links ================= -->
+    <link name="left_passive_foot_dummy_x">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
+    </link>
+
+    <link name="left_passive_foot_dummy_y">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
+    </link>
+
+    <link name="left_passive_foot">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <sphere radius="0.0374" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
+    </link>
+
+    <!-- ================= 右萬向輪 Links ================= -->
+    <link name="right_passive_foot_dummy_x">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
+    </link>
+
+    <link name="right_passive_foot_dummy_y">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
+    </link>
+
+    <link name="right_passive_foot">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <sphere radius="0.0374" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0.01" />
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001" />
+      </inertial>
     </link>
     <link name="top_base_link">
       <visual>
@@ -257,19 +303,66 @@
       <child link="chassis_geom_2" />
       <origin xyz="0 0 0" rpy="0 0 0" />
     </joint>
-    <joint name="right_wheel_drive_joint" type="continuous">
-      <origin xyz="-0.002847819 -0.265 -0.274" rpy="0 0 0" />
+    <joint name="left_drive_foot_joint" type="continuous">
+      <origin xyz="-0.183024 0.199335 -0.341163" rpy="0 0 0" />
       <parent link="chassis" />
-      <child link="right_wheel" />
+      <child link="left_drive_foot" />
       <axis xyz="0 1 0" />
-      <dynamics damping="0.05" friction="0.02" />
     </joint>
-    <joint name="left_wheel_drive_joint" type="continuous">
-      <origin xyz="-0.002847819 0.265 -0.274" rpy="0 0 0" />
+    <joint name="right_drive_foot_joint" type="continuous">
+      <origin xyz="-0.183022 -0.160720 -0.341143" rpy="0 0 0" />
       <parent link="chassis" />
-      <child link="left_wheel" />
+      <child link="right_drive_foot" />
       <axis xyz="0 1 0" />
-      <dynamics damping="0.05" friction="0.02" />
+    </joint>
+    <!-- ================= 左萬向輪 Joints ================= -->
+    <joint name="left_passive_foot_x_joint" type="continuous">
+      <origin xyz="0.180576 0.205335 -0.341163" rpy="0 0 0" />
+      <parent link="chassis" />
+      <child link="left_passive_foot_dummy_x" />
+      <axis xyz="1 0 0" />
+      <dynamics damping="0.001" friction="0.0" />
+    </joint>
+
+    <joint name="left_passive_foot_y_joint" type="continuous">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <parent link="left_passive_foot_dummy_x" />
+      <child link="left_passive_foot_dummy_y" />
+      <axis xyz="0 1 0" />
+      <dynamics damping="0.001" friction="0.0" />
+    </joint>
+
+    <joint name="left_passive_foot_joint" type="continuous">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <parent link="left_passive_foot_dummy_y" />
+      <child link="left_passive_foot" />
+      <axis xyz="0 0 1" />
+      <dynamics damping="0.001" friction="0.0" />
+    </joint>
+
+    <!-- ================= 右萬向輪 Joints ================= -->
+    <joint name="right_passive_foot_x_joint" type="continuous">
+      <origin xyz="0.180578 -0.154720 -0.341143" rpy="0 0 0" />
+      <parent link="chassis" />
+      <child link="right_passive_foot_dummy_x" />
+      <axis xyz="1 0 0" />
+      <dynamics damping="0.001" friction="0.0" />
+    </joint>
+
+    <joint name="right_passive_foot_y_joint" type="continuous">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <parent link="right_passive_foot_dummy_x" />
+      <child link="right_passive_foot_dummy_y" />
+      <axis xyz="0 1 0" />
+      <dynamics damping="0.001" friction="0.0" />
+    </joint>
+
+    <joint name="right_passive_foot_joint" type="continuous">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <parent link="right_passive_foot_dummy_y" />
+      <child link="right_passive_foot" />
+      <axis xyz="0 0 1" />
+      <dynamics damping="0.001" friction="0.0" />
     </joint>
     <joint name="fixed_top_base_link" type="fixed">
       <parent link="chassis" />

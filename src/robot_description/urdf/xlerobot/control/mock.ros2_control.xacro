@@ -14,12 +14,12 @@
         <param name="calculate_dynamics">true</param>
       </hardware>
 
-      <joint name="left_wheel_drive_joint">
+      <joint name="left_drive_foot_joint">
         <command_interface name="velocity"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
       </joint>
-      <joint name="right_wheel_drive_joint">
+      <joint name="right_drive_foot_joint">
         <command_interface name="velocity"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>

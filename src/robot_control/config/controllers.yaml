@@ -20,8 +20,8 @@ joint_state_broadcaster:
 
 diff_drive_controller:
   ros__parameters:
-    left_wheel_names: [left_wheel_drive_joint]
-    right_wheel_names: [right_wheel_drive_joint]
+    left_wheel_names: [left_drive_foot_joint]
+    right_wheel_names: [right_drive_foot_joint]
     wheel_radius: 0.081
     wheel_separation: 0.53
     odom_frame_id: odom

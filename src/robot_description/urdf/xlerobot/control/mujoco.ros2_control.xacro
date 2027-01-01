@@ -13,16 +13,25 @@
         <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
         <param name="mujoco_model">${scene_file}</param>
       </hardware>
-      <joint name="left_wheel_drive_joint">
+      <joint name="left_drive_foot_joint">
         <command_interface name="velocity"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
       </joint>
-      <joint name="right_wheel_drive_joint">
+      <joint name="right_drive_foot_joint">
         <command_interface name="velocity"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
       </joint>
+      <!-- 左萬向輪 3 軸被動關節 -->
+      <xacro:xlerobot_mujoco_passive_joint joint_name="left_passive_foot_x_joint"/>
+      <xacro:xlerobot_mujoco_passive_joint joint_name="left_passive_foot_y_joint"/>
+      <xacro:xlerobot_mujoco_passive_joint joint_name="left_passive_foot_joint"/>
+
+      <!-- 右萬向輪 3 軸被動關節 -->
+      <xacro:xlerobot_mujoco_passive_joint joint_name="right_passive_foot_x_joint"/>
+      <xacro:xlerobot_mujoco_passive_joint joint_name="right_passive_foot_y_joint"/>
+      <xacro:xlerobot_mujoco_passive_joint joint_name="right_passive_foot_joint"/>
       <joint name="head_pan_joint">
         <command_interface name="position"/>
         <state_interface name="position"/>
